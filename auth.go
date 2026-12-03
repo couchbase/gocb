@@ -91,10 +91,10 @@ func (ra PasswordAuthenticator) JWT(req AuthCredsRequest) (JWT, error) {
 
 func (ra PasswordAuthenticator) DefaultSaslMechanisms(tlsEnabled bool) []SaslMechanism {
 	if tlsEnabled {
-		return []SaslMechanism{ScramSha512SaslMechanism, ScramSha256SaslMechanism, ScramSha1SaslMechanism}
+		return []SaslMechanism{PlainSaslMechanism}
 	}
 
-	return []SaslMechanism{PlainSaslMechanism}
+	return []SaslMechanism{ScramSha512SaslMechanism, ScramSha256SaslMechanism, ScramSha1SaslMechanism}
 }
 
 // CertificateAuthenticator implements an Authenticator which can be used with certificate authentication.
