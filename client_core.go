@@ -25,10 +25,7 @@ type stdConnectionMgr struct {
 	useMutationTokens    bool
 	useServerDurations   bool
 
-	securityConfigLock sync.Mutex
-	auth               *coreAuthWrapper
-	authMechanisms     []gocbcore.AuthMechanism
-	tlsRootProvider    func() *x509.CertPool
+	tlsEnabled bool // Set by connectStdConnectionMgr and must never change
 
 	activeOpGuard
 }
@@ -121,8 +118,9 @@ func connectStdConnectionMgr(opts newConnectionMgrOptions) (*stdConnectionMgr, e
 	}
 	config.SecurityConfig.Auth = auth
 
-	var tlsRootProvider func() *x509.CertPool
+	var tlsEnabled bool
 	if config.SecurityConfig.UseTLS {
+		tlsEnabled = true
 		config.SecurityConfig.TLSRootCAProvider = opts.internalConfig.TLSRootCAProvider
 
 		if config.SecurityConfig.TLSRootCAProvider == nil && (opts.securityConfig.TLSRootCAs != nil ||
@@ -135,8 +133,6 @@ func connectStdConnectionMgr(opts newConnectionMgrOptions) (*stdConnectionMgr, e
 				return opts.securityConfig.TLSRootCAs
 			}
 		}
-
-		tlsRootProvider = config.SecurityConfig.TLSRootCAProvider
 	}
 
 	agentGroup, err := gocbcore.CreateAgentGroup(config)
@@ -166,10 +162,7 @@ func connectStdConnectionMgr(opts newConnectionMgrOptions) (*stdConnectionMgr, e
 		compressor:           opts.compressor,
 		useMutationTokens:    opts.useMutationTokens,
 		useServerDurations:   opts.useServerDurations,
-
-		auth:            auth,
-		authMechanisms:  authMechanisms,
-		tlsRootProvider: tlsRootProvider,
+		tlsEnabled:           tlsEnabled,
 	}, nil
 }
 
@@ -194,26 +187,22 @@ func (c *stdConnectionMgr) SetAuthenticator(opts SetAuthenticatorOptions) error 
 		return errors.New("cluster not yet connected")
 	}
 
+	if opts.Authenticator == nil {
+		return makeInvalidArgumentsError("SetAuthenticatorOptions.Authenticator cannot be nil")
+	}
+	if !c.tlsEnabled && !opts.Authenticator.SupportsNonTLS() {
+		return makeInvalidArgumentsError("authenticator requires TLS, but TLS is not enabled")
+	}
+
 	auth := &coreAuthWrapper{
 		auth: opts.Authenticator,
 	}
 
-	c.securityConfigLock.Lock()
-	c.auth = auth
-	tlsRootProvider := c.tlsRootProvider
-	authMechanisms := make([]gocbcore.AuthMechanism, len(c.authMechanisms))
-	copy(authMechanisms, c.authMechanisms)
-	c.securityConfigLock.Unlock()
-
-	err := c.agentgroup.ReconfigureSecurity(
-		gocbcore.ReconfigureSecurityOptions{
-			Auth:              auth,
-			AuthMechanisms:    authMechanisms,
-			UseTLS:            tlsRootProvider != nil,
-			TLSRootCAProvider: tlsRootProvider,
-			NoReconnect:       true,
-		},
-	)
+	err := c.agentgroup.ReconfigureSecurity(gocbcore.ReconfigureSecurityOptions{
+		UseTLS:      c.tlsEnabled,
+		Auth:        auth,
+		NoReconnect: true,
+	})
 	if err != nil {
 		return maybeEnhanceCoreErr(err)
 	}
