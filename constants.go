@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	goCbVersionStr = "v2.12.5"
+	goCbVersionStr = "v2.12.6"
 
 	durabilityTimeoutFloor = 1500 * time.Millisecond
 )
