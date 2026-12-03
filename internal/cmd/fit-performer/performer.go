@@ -149,6 +149,8 @@ func (p *Performer) PerformerCapsFetch(context.Context, *performer.PerformerCaps
 		protoSDK.Caps_SDK_SET_AUTHENTICATOR,
 		protoSDK.Caps_SDK_JWT,
 		protoSDK.Caps_SDK_STABLE_OTEL_SEMANTIC_CONVENTIONS,
+		protoSDK.Caps_SDK_PRESERVE_EXPIRY,
+		protoSDK.Caps_PROTOSTELLAR,
 	)
 
 	return &performer.PerformerCapsFetchResponse{
