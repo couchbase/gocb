@@ -1,6 +1,7 @@
 package gocb
 
 import (
+	"crypto/x509"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -260,5 +261,105 @@ func (suite *UnitTestSuite) TestActiveOpGuardRejectsOpsAfterWaitForActiveOpsRetu
 		if opAdmittedAfterWait.Load() {
 			suite.FailNow("An operation was admitted after markClosed & waitForActiveOps")
 		}
+	}
+}
+
+func (suite *UnitTestSuite) TestSetAuthenticatorRejectsTLSOnlyAuthenticatorsWhenTLSNotEnabled() {
+	type testCase struct {
+		name                  string
+		auth                  Authenticator
+		expectInvalidArgument bool
+	}
+
+	testCases := []testCase{
+		{
+			name:                  "PasswordAuthenticatorSuccess",
+			auth:                  PasswordAuthenticator{"test", "test-password"},
+			expectInvalidArgument: false,
+		},
+		{
+			name:                  "CertificateAuthenticatorFail",
+			auth:                  CertificateAuthenticator{nil},
+			expectInvalidArgument: true,
+		},
+		{
+			name:                  "JWTAuthenticatorFail",
+			auth:                  JWTAuthenticator{"token"},
+			expectInvalidArgument: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		suite.Run(tc.name, func() {
+			// This will fail to connect, but it doesn't matter for the purposes of this test.
+			c, err := Connect("couchbase://127.0.0.1", ClusterOptions{
+				Authenticator: PasswordAuthenticator{Username: "test", Password: "password"},
+			})
+			suite.Require().NoError(err)
+			defer c.Close(nil)
+
+			err = c.SetAuthenticator(SetAuthenticatorOptions{
+				Authenticator: tc.auth,
+			})
+			if tc.expectInvalidArgument {
+				suite.Assert().ErrorIs(err, ErrInvalidArgument)
+			} else {
+				suite.Assert().NoError(err)
+			}
+		})
+	}
+}
+
+// Ensures that SetAuthenticator does not disable TLS on a couchbases:// connection, for any of the TLS trust
+// configurations. No server is needed: the agents report their TLS state without having connected.
+// Validates fix for GOCBC-1900.
+func (suite *UnitTestSuite) TestSetAuthenticatorKeepsTLS() {
+	type testCase struct {
+		name           string
+		securityConfig SecurityConfig
+	}
+
+	testCases := []testCase{
+		{
+			name: "DefaultTrust",
+		},
+		{
+			name:           "TLSRootCAs",
+			securityConfig: SecurityConfig{TLSRootCAs: x509.NewCertPool()},
+		},
+		{
+			name:           "TLSSkipVerify",
+			securityConfig: SecurityConfig{TLSSkipVerify: true},
+		},
+	}
+
+	for _, tc := range testCases {
+		suite.Run(tc.name, func() {
+			// This will fail to connect, but it doesn't matter for the purposes of this test.
+			c, err := Connect("couchbases://127.0.0.1", ClusterOptions{
+				Authenticator:  PasswordAuthenticator{Username: "app", Password: "old-password"},
+				SecurityConfig: tc.securityConfig,
+			})
+			suite.Require().NoError(err)
+			defer c.Close(nil)
+
+			connMgr, ok := c.connectionManager.(*stdConnectionMgr)
+			suite.Require().True(ok)
+
+			c.Bucket("opened-before")
+			suite.Require().True(connMgr.agentgroup.GetAgent("opened-before").IsSecure())
+
+			err = c.SetAuthenticator(SetAuthenticatorOptions{
+				Authenticator: PasswordAuthenticator{Username: "app", Password: "new-password"},
+			})
+			suite.Require().NoError(err)
+
+			suite.Assert().True(connMgr.agentgroup.GetAgent("opened-before").IsSecure(),
+				"existing bucket connections were downgraded to non-TLS")
+
+			c.Bucket("opened-after")
+			suite.Assert().True(connMgr.agentgroup.GetAgent("opened-after").IsSecure(),
+				"bucket opened after SetAuthenticator did not use TLS")
+		})
 	}
 }
