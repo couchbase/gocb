@@ -20,6 +20,12 @@ RUN go build -o go_performer
 
 # Multistage build to keep things small
 FROM debian:trixie
+
+# Root CAs, so the SDK can verify TLS against the system trust store when no certificate is configured.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 ENV LOG_LEVEL="info"
