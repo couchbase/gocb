@@ -31,6 +31,7 @@ import "sdk.kv.mutate_in.proto";
 import "sdk.bucket.collection_manager.proto";
 import "sdk.scope.eventing_function_manager.proto";
 import "sdk.cluster.user_manager.proto";
+import "sdk.cluster.conversational_query.proto";
 
 message ClusterLevelCommand {
   oneof command {
@@ -59,6 +60,9 @@ message ClusterLevelCommand {
 
     // UserManager: cluster.users()
     cluster.user_manager.Command user_manager = 10;
+
+    // cluster.conversationalQuery()
+    cluster.conversational_query.Command conversational_query = 11;
   }
 }
 
@@ -226,6 +230,9 @@ message Result {
 
     //User manager results
     cluster.user_manager.Result user_manager_result = 22;
+
+    // Conversational Query results
+    cluster.conversational_query.Result conversational_query_result = 23;
   }
 }
 

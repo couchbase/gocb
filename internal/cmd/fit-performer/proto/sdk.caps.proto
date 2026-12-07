@@ -210,7 +210,18 @@ enum Caps {
   // SDK deviates from the RFC.
   SDK_USER_MANAGER_ROLE_WILDCARDS_NOT_RESET = 52;
 
+  // The SDK supports Conversational Query (SDK-RFC 86).
+  // This is everything under sdk.cluster.conversational_query, including SDK_CHAT_CURRENTLY_UNAVAILABLE_EXCEPTION.
+  SDK_CONVERSATIONAL_QUERY = 53;
+
+  // The SDK implements WaitUntilReady using the health check gRPC service, as specified in SDK-RFC 77.
+  SDK_COUCHBASE2_WAIT_UNTIL_READY_HEALTH_CHECK = 54;
+
   // The SDK does not perform any client-side validation of the number of specs in a LookupIn or MutateIn operation.
   // It therefore supports having more than 16 specs, depending on the server's subdoc_multi_max_paths setting.
   SDK_SUBDOC_INCREASED_MAX_PATHS = 55;
+
+  // The SDK keeps cached collection IDs separate for each incarnation of a bucket, so after a bucket is dropped and
+  // recreated with the same name, KV operations don't use collection IDs from the old bucket.
+  SDK_TRACKS_BUCKET_INCARNATION = 56;
 }
