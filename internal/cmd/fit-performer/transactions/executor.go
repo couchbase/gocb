@@ -5,6 +5,7 @@ import (
 
 	"github.com/couchbase/gocb/v2"
 	"github.com/sirupsen/logrus"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/couchbase/gocb/v2/internal/cmd/fit-performer/cluster"
 	"github.com/couchbase/gocb/v2/internal/cmd/fit-performer/counter"
@@ -48,13 +49,18 @@ func (e *Executor) PerformOperation(command *transactions.TransactionCreateReque
 	}
 
 	txn := twoway.New(conn, e.logger)
+	initiated := timestamppb.Now()
+	start := time.Now()
 	res, err := txn.Run(conn.Transactions(), command.ExpectedEvents, command.Attempts, opts, nil)
+	elapsed := time.Since(start).Nanoseconds()
 	if err != nil {
 		// Something really went wrong here
 		return nil, err
 	}
 
 	return &run.Result{
+		Initiated:    initiated,
+		ElapsedNanos: elapsed,
 		Result: &run.Result_Transaction{
 			Transaction: res,
 		},
