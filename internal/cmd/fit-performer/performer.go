@@ -314,7 +314,7 @@ func (p *Performer) Run(request *run.Request, server protocol.PerformerService_R
 	doneCh := make(chan struct{})
 	go func() {
 		select {
-		case <-onError:
+		case <-onError: //nolint:errcheck // Batcher already logs the error. TODO(GOCBC-1989): Simplify error handling.
 			return
 		case <-doneCh:
 			return

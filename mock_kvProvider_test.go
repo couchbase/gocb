@@ -16,10 +16,19 @@ func newMockKvProvider(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *mockKvProvider {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &mockKvProvider{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -574,8 +583,8 @@ func (_c *mockKvProvider_GetAndTouch_Call) RunAndReturn(run func(collection *Col
 }
 
 // GetAnyReplica provides a mock function for the type mockKvProvider
-func (_mock *mockKvProvider) GetAnyReplica(c *Collection, id string, opts *GetAnyReplicaOptions) (*GetReplicaResult, error) {
-	ret := _mock.Called(c, id, opts)
+func (_mock *mockKvProvider) GetAnyReplica(collection *Collection, s string, getAnyReplicaOptions *GetAnyReplicaOptions) (*GetReplicaResult, error) {
+	ret := _mock.Called(collection, s, getAnyReplicaOptions)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetAnyReplica")
@@ -584,17 +593,17 @@ func (_mock *mockKvProvider) GetAnyReplica(c *Collection, id string, opts *GetAn
 	var r0 *GetReplicaResult
 	var r1 error
 	if returnFunc, ok := ret.Get(0).(func(*Collection, string, *GetAnyReplicaOptions) (*GetReplicaResult, error)); ok {
-		return returnFunc(c, id, opts)
+		return returnFunc(collection, s, getAnyReplicaOptions)
 	}
 	if returnFunc, ok := ret.Get(0).(func(*Collection, string, *GetAnyReplicaOptions) *GetReplicaResult); ok {
-		r0 = returnFunc(c, id, opts)
+		r0 = returnFunc(collection, s, getAnyReplicaOptions)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*GetReplicaResult)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(*Collection, string, *GetAnyReplicaOptions) error); ok {
-		r1 = returnFunc(c, id, opts)
+		r1 = returnFunc(collection, s, getAnyReplicaOptions)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -607,14 +616,14 @@ type mockKvProvider_GetAnyReplica_Call struct {
 }
 
 // GetAnyReplica is a helper method to define mock.On call
-//   - c *Collection
-//   - id string
-//   - opts *GetAnyReplicaOptions
-func (_e *mockKvProvider_Expecter) GetAnyReplica(c any, id any, opts any) *mockKvProvider_GetAnyReplica_Call {
-	return &mockKvProvider_GetAnyReplica_Call{Call: _e.mock.On("GetAnyReplica", c, id, opts)}
+//   - collection *Collection
+//   - s string
+//   - getAnyReplicaOptions *GetAnyReplicaOptions
+func (_e *mockKvProvider_Expecter) GetAnyReplica(collection any, s any, getAnyReplicaOptions any) *mockKvProvider_GetAnyReplica_Call {
+	return &mockKvProvider_GetAnyReplica_Call{Call: _e.mock.On("GetAnyReplica", collection, s, getAnyReplicaOptions)}
 }
 
-func (_c *mockKvProvider_GetAnyReplica_Call) Run(run func(c *Collection, id string, opts *GetAnyReplicaOptions)) *mockKvProvider_GetAnyReplica_Call {
+func (_c *mockKvProvider_GetAnyReplica_Call) Run(run func(collection *Collection, s string, getAnyReplicaOptions *GetAnyReplicaOptions)) *mockKvProvider_GetAnyReplica_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 *Collection
 		if args[0] != nil {
@@ -642,7 +651,87 @@ func (_c *mockKvProvider_GetAnyReplica_Call) Return(getReplicaResult *GetReplica
 	return _c
 }
 
-func (_c *mockKvProvider_GetAnyReplica_Call) RunAndReturn(run func(c *Collection, id string, opts *GetAnyReplicaOptions) (*GetReplicaResult, error)) *mockKvProvider_GetAnyReplica_Call {
+func (_c *mockKvProvider_GetAnyReplica_Call) RunAndReturn(run func(collection *Collection, s string, getAnyReplicaOptions *GetAnyReplicaOptions) (*GetReplicaResult, error)) *mockKvProvider_GetAnyReplica_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetReplica provides a mock function for the type mockKvProvider
+func (_mock *mockKvProvider) GetReplica(collection *Collection, s string, getReplicaStrategy GetReplicaStrategy, getReplicaOptions *GetReplicaOptions) (*GetReplicaResult, error) {
+	ret := _mock.Called(collection, s, getReplicaStrategy, getReplicaOptions)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetReplica")
+	}
+
+	var r0 *GetReplicaResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*Collection, string, GetReplicaStrategy, *GetReplicaOptions) (*GetReplicaResult, error)); ok {
+		return returnFunc(collection, s, getReplicaStrategy, getReplicaOptions)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*Collection, string, GetReplicaStrategy, *GetReplicaOptions) *GetReplicaResult); ok {
+		r0 = returnFunc(collection, s, getReplicaStrategy, getReplicaOptions)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*GetReplicaResult)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(*Collection, string, GetReplicaStrategy, *GetReplicaOptions) error); ok {
+		r1 = returnFunc(collection, s, getReplicaStrategy, getReplicaOptions)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// mockKvProvider_GetReplica_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetReplica'
+type mockKvProvider_GetReplica_Call struct {
+	*mock.Call
+}
+
+// GetReplica is a helper method to define mock.On call
+//   - collection *Collection
+//   - s string
+//   - getReplicaStrategy GetReplicaStrategy
+//   - getReplicaOptions *GetReplicaOptions
+func (_e *mockKvProvider_Expecter) GetReplica(collection any, s any, getReplicaStrategy any, getReplicaOptions any) *mockKvProvider_GetReplica_Call {
+	return &mockKvProvider_GetReplica_Call{Call: _e.mock.On("GetReplica", collection, s, getReplicaStrategy, getReplicaOptions)}
+}
+
+func (_c *mockKvProvider_GetReplica_Call) Run(run func(collection *Collection, s string, getReplicaStrategy GetReplicaStrategy, getReplicaOptions *GetReplicaOptions)) *mockKvProvider_GetReplica_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *Collection
+		if args[0] != nil {
+			arg0 = args[0].(*Collection)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 GetReplicaStrategy
+		if args[2] != nil {
+			arg2 = args[2].(GetReplicaStrategy)
+		}
+		var arg3 *GetReplicaOptions
+		if args[3] != nil {
+			arg3 = args[3].(*GetReplicaOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *mockKvProvider_GetReplica_Call) Return(getReplicaResult *GetReplicaResult, err error) *mockKvProvider_GetReplica_Call {
+	_c.Call.Return(getReplicaResult, err)
+	return _c
+}
+
+func (_c *mockKvProvider_GetReplica_Call) RunAndReturn(run func(collection *Collection, s string, getReplicaStrategy GetReplicaStrategy, getReplicaOptions *GetReplicaOptions) (*GetReplicaResult, error)) *mockKvProvider_GetReplica_Call {
 	_c.Call.Return(run)
 	return _c
 }
