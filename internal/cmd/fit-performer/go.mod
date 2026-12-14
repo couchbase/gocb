@@ -21,7 +21,7 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/coder/websocket v1.8.16 // indirect
-	github.com/couchbase/gocbcore/v10 v10.10.1-0.20261211173118-07fd312e0256 // indirect
+	github.com/couchbase/gocbcore/v10 v10.10.1-0.20261216142908-04c89e93e75e // indirect
 	github.com/couchbase/gocbcoreps v0.1.5-0.20261119104441-e0b65496642f // indirect
 	github.com/couchbase/goprotostellar v1.0.6-0.20261005130525-13bdd85cd6ce // indirect
 	github.com/couchbaselabs/gocbconnstr/v2 v2.0.0 // indirect

@@ -1,6 +1,8 @@
 package cluster
 
 import (
+	"sync"
+
 	"github.com/couchbase/gocb/v2"
 )
 
@@ -8,6 +10,9 @@ type Connection struct {
 	cluster *gocb.Cluster
 	tracer  gocb.RequestTracer
 	meter   gocb.Meter
+
+	chatsLock sync.Mutex
+	chats     map[string]*gocb.ConversationalQueryChat
 }
 
 func Connect(hostname string, opts gocb.ClusterOptions) (*Connection, error) {
@@ -21,6 +26,7 @@ func Connect(hostname string, opts gocb.ClusterOptions) (*Connection, error) {
 		cluster: c,
 		tracer:  opts.Tracer,
 		meter:   opts.Meter,
+		chats:   make(map[string]*gocb.ConversationalQueryChat),
 	}
 
 	return conn, nil
@@ -56,4 +62,21 @@ func (c *Connection) Transactions() *gocb.Transactions {
 
 func (c *Connection) Disconnect() error {
 	return c.cluster.Close(nil)
+}
+
+// Chat returns the conversational query chat stored under the given reference.
+func (c *Connection) Chat(ref string) (*gocb.ConversationalQueryChat, bool) {
+	c.chatsLock.Lock()
+	defer c.chatsLock.Unlock()
+
+	chat, ok := c.chats[ref]
+	return chat, ok
+}
+
+// StoreChat stores the conversational query chat under the given reference, replacing any existing chat.
+func (c *Connection) StoreChat(ref string, chat *gocb.ConversationalQueryChat) {
+	c.chatsLock.Lock()
+	defer c.chatsLock.Unlock()
+
+	c.chats[ref] = chat
 }

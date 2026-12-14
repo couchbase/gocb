@@ -2,6 +2,7 @@ package gocb
 
 import (
 	"encoding/json"
+
 	gocbcore "github.com/couchbase/gocbcore/v10"
 )
 
@@ -11,20 +12,31 @@ type QueryErrorDesc struct {
 	Message string
 	Retry   bool
 	Reason  map[string]interface{}
+
+	// ReasonText is the reason for the error when the server gives it as a string rather than a JSON object.
+	// UNCOMMITTED: This API may change in the future.
+	ReasonText string
 }
 
 // MarshalJSON implements the Marshaler interface.
 func (e QueryErrorDesc) MarshalJSON() ([]byte, error) {
+	var reason interface{}
+	if len(e.Reason) > 0 {
+		reason = e.Reason
+	} else if e.ReasonText != "" {
+		reason = e.ReasonText
+	}
+
 	return json.Marshal(struct {
-		Code    uint32                 `json:"code"`
-		Message string                 `json:"message"`
-		Retry   bool                   `json:"retry,omitempty"`
-		Reason  map[string]interface{} `json:"reason,omitempty"`
+		Code    uint32      `json:"code"`
+		Message string      `json:"message"`
+		Retry   bool        `json:"retry,omitempty"`
+		Reason  interface{} `json:"reason,omitempty"`
 	}{
 		Code:    e.Code,
 		Message: e.Message,
 		Retry:   e.Retry,
-		Reason:  e.Reason,
+		Reason:  reason,
 	})
 }
 
@@ -32,10 +44,11 @@ func translateCoreQueryErrorDesc(descs []gocbcore.N1QLErrorDesc) []QueryErrorDes
 	descsOut := make([]QueryErrorDesc, len(descs))
 	for descIdx, desc := range descs {
 		descsOut[descIdx] = QueryErrorDesc{
-			Code:    desc.Code,
-			Message: desc.Message,
-			Retry:   desc.Retry,
-			Reason:  desc.Reason,
+			Code:       desc.Code,
+			Message:    desc.Message,
+			Retry:      desc.Retry,
+			Reason:     desc.Reason,
+			ReasonText: desc.ReasonText,
 		}
 	}
 	return descsOut

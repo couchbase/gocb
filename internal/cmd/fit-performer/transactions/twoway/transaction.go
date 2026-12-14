@@ -446,7 +446,11 @@ func (txn *Transaction) executeCommand(txnCtx *gocb.TransactionAttemptContext,
 		if c.Query.Scope != nil {
 			scope = conn.Bucket(c.Query.Scope.BucketName).Scope(c.Query.Scope.ScopeName)
 		}
-		res, err := txnCtx.Query(c.Query.Statement, gocbTxnQueryOptionsFromProto(c.Query.QueryOptions, scope))
+		opts, err := gocbTxnQueryOptionsFromProto(c.Query.QueryOptions, scope)
+		if err != nil {
+			return err
+		}
+		res, err := txnCtx.Query(c.Query.Statement, opts)
 		if err := txn.verifyQueryResult(res, err, c.Query, command.DoNotPropagateError); err != nil {
 			return err
 		}
@@ -467,10 +471,12 @@ func (txn *Transaction) executeCommand(txnCtx *gocb.TransactionAttemptContext,
 func (txn *Transaction) SingleQuery(conn *gocb.Cluster, cfg *query.QueryOptions, asTransaction gocb.SingleQueryTransactionOptions,
 	c *protoTransactions.CommandQuery) (*protoTransactions.TransactionSingleQueryResponse, error) {
 
-	opts := gocbSingleQueryOptionsFromProto(cfg, asTransaction)
+	opts, err := gocbSingleQueryOptionsFromProto(cfg, asTransaction)
+	if err != nil {
+		return nil, err
+	}
 
 	var res *gocb.QueryResult
-	var err error
 	if c.Scope == nil {
 		res, err = conn.Query(c.GetStatement(), opts)
 	} else {
@@ -485,11 +491,16 @@ func (txn *Transaction) SingleQuery(conn *gocb.Cluster, cfg *query.QueryOptions,
 	return verified, nil
 }
 
-func gocbSingleQueryOptionsFromProto(protoOpts *query.QueryOptions, asTransaction gocb.SingleQueryTransactionOptions) *gocb.QueryOptions {
+func gocbSingleQueryOptionsFromProto(protoOpts *query.QueryOptions, asTransaction gocb.SingleQueryTransactionOptions) (*gocb.QueryOptions, error) {
 	if protoOpts == nil {
 		return &gocb.QueryOptions{
 			AsTransaction: &asTransaction,
-		}
+		}, nil
+	}
+
+	scanConsistency, err := helpers.ScanConsistencyToGocb(protoOpts.ScanConsistency)
+	if err != nil {
+		return nil, err
 	}
 
 	var posParams []interface{}
@@ -517,7 +528,7 @@ func gocbSingleQueryOptionsFromProto(protoOpts *query.QueryOptions, asTransactio
 	}
 
 	return &gocb.QueryOptions{
-		ScanConsistency:      helpers.ScanConsistencyToGocb(protoOpts.GetScanConsistency()),
+		ScanConsistency:      scanConsistency,
 		Profile:              gocb.QueryProfileMode(protoOpts.GetProfile()),
 		ScanCap:              uint32(protoOpts.GetScanCap()),
 		PipelineBatch:        uint32(protoOpts.GetPipelineBatch()),
@@ -533,18 +544,23 @@ func gocbSingleQueryOptionsFromProto(protoOpts *query.QueryOptions, asTransactio
 		Timeout:              time.Duration(protoOpts.GetTimeoutMillis()) * time.Millisecond,
 		FlexIndex:            protoOpts.GetFlexIndex(),
 		AsTransaction:        &asTransaction,
-	}
+	}, nil
 }
 
-func gocbTxnQueryOptionsFromProto(protoOpts *protoTransactions.TransactionQueryOptions, scope *gocb.Scope) *gocb.TransactionQueryOptions {
+func gocbTxnQueryOptionsFromProto(protoOpts *protoTransactions.TransactionQueryOptions, scope *gocb.Scope) (*gocb.TransactionQueryOptions, error) {
 	if protoOpts == nil && scope == nil {
-		return nil
+		return nil, nil
 	}
 
 	if protoOpts == nil {
 		return &gocb.TransactionQueryOptions{
 			Scope: scope,
-		}
+		}, nil
+	}
+
+	scanConsistency, err := helpers.ScanConsistencyToGocb(protoOpts.ScanConsistency)
+	if err != nil {
+		return nil, err
 	}
 
 	var posParams []interface{}
@@ -572,7 +588,7 @@ func gocbTxnQueryOptionsFromProto(protoOpts *protoTransactions.TransactionQueryO
 	}
 
 	return &gocb.TransactionQueryOptions{
-		ScanConsistency:      helpers.ScanConsistencyToGocb(protoOpts.GetScanConsistency()),
+		ScanConsistency:      scanConsistency,
 		Profile:              gocb.QueryProfileMode(protoOpts.GetProfile()),
 		ScanCap:              uint32(protoOpts.GetScanCap()),
 		PipelineBatch:        uint32(protoOpts.GetPipelineBatch()),
@@ -586,5 +602,5 @@ func gocbTxnQueryOptionsFromProto(protoOpts *protoTransactions.TransactionQueryO
 		FlexIndex:            protoOpts.GetFlexIndex(),
 		Scope:                scope,
 		ClientContextID:      protoOpts.GetClientContextId(),
-	}
+	}, nil
 }

@@ -840,6 +840,8 @@ func (e *Executor) handleClusterLevelCommand(command *sdk.ClusterLevelCommand, s
 		return e.handleClusterLevelEventingManagerCommand(e.conn.Cluster(), op.EventingFunctionManager, sender, returnResult)
 	case *sdk.ClusterLevelCommand_UserManager:
 		return e.handleUserManagerCommand(op.UserManager, sender, returnResult)
+	case *sdk.ClusterLevelCommand_ConversationalQuery:
+		return e.handleConversationalQueryCommand(op.ConversationalQuery, sender, returnResult)
 	default:
 		return false, status.Error(codes.Unimplemented, "unknown command type")
 	}

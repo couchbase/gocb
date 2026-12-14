@@ -134,6 +134,14 @@ func (q queryProviderCoreRowReader) Endpoint() string {
 	return q.reader.Endpoint()
 }
 
+func (q queryProviderCoreRowReader) NodeUUID() string {
+	return q.reader.NodeUUID()
+}
+
+func (q queryProviderCoreRowReader) EarlyMetadata(key string) json.RawMessage {
+	return q.reader.EarlyMetadata(key)
+}
+
 func maybeGetQueryOption(options map[string]interface{}, name string) string {
 	if value, ok := options[name].(string); ok {
 		return value

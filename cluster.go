@@ -357,6 +357,16 @@ func (c *Cluster) queryController() *providerController[queryProvider] {
 	}
 }
 
+func (c *Cluster) conversationalQueryController() *providerController[conversationalQueryProvider] {
+	return &providerController[conversationalQueryProvider]{
+		get:          c.connectionManager.getConversationalQueryProvider,
+		opController: c.connectionManager,
+
+		getMeter: c.connectionManager.getMeter,
+		service:  serviceAttribValueQuery,
+	}
+}
+
 func (c *Cluster) searchController() *providerController[searchProvider] {
 	return &providerController[searchProvider]{
 		get:          c.connectionManager.getSearchProvider,

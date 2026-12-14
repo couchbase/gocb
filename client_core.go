@@ -352,6 +352,24 @@ func (c *stdConnectionMgr) getQueryProvider() (queryProvider, error) {
 	}, nil
 }
 
+func (c *stdConnectionMgr) getConversationalQueryProvider() (conversationalQueryProvider, error) {
+	if err := c.canPerformOp(); err != nil {
+		return nil, err
+	}
+
+	if c.agentgroup == nil {
+		return nil, errors.New("cluster not yet connected")
+	}
+
+	return &conversationalQueryProviderCore{
+		provider: &queryProviderWrapper{provider: c.agentgroup},
+
+		retryStrategyWrapper: c.retryStrategyWrapper,
+		timeouts:             c.timeouts,
+		tracer:               c.tracer,
+	}, nil
+}
+
 func (c *stdConnectionMgr) getQueryIndexProvider() (queryIndexProvider, error) {
 	if err := c.canPerformOp(); err != nil {
 		return nil, err

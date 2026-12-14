@@ -244,6 +244,11 @@ var (
 
 	// ErrPreparedStatementFailure occurs when there was an issue with the prepared statement.
 	ErrPreparedStatementFailure = gocbcore.ErrPreparedStatementFailure
+
+	// ErrConversationalChatCurrentlyUnavailable occurs when a conversational query chat operation cannot reach the
+	// query node that holds the chat, or that node does not have the chat live. It does not mean that the chat has
+	// ended, the chat may be recoverable using ConversationalQueryChat.Resume.
+	ErrConversationalChatCurrentlyUnavailable = gocbcore.ErrConversationalChatCurrentlyUnavailable
 )
 
 // Analytics Error Definitions RFC#58@15

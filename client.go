@@ -22,6 +22,7 @@ type connectionManager interface {
 	getViewProvider(bucketName string) (viewProvider, error)
 	getViewIndexProvider(bucketName string) (viewIndexProvider, error)
 	getQueryProvider() (queryProvider, error)
+	getConversationalQueryProvider() (conversationalQueryProvider, error)
 	getQueryIndexProvider() (queryIndexProvider, error)
 	getAnalyticsProvider() (analyticsProvider, error)
 	getAnalyticsIndexProvider() (analyticsIndexProvider, error)

@@ -181,6 +181,10 @@ func (c *psConnectionMgr) getQueryProvider() (queryProvider, error) {
 	}, nil
 }
 
+func (c *psConnectionMgr) getConversationalQueryProvider() (conversationalQueryProvider, error) {
+	return nil, ErrFeatureNotAvailable
+}
+
 func (c *psConnectionMgr) getQueryIndexProvider() (queryIndexProvider, error) {
 	if err := c.canPerformOp(); err != nil {
 		return nil, err

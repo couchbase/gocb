@@ -154,30 +154,6 @@ func parseQueryResult(contentAs *shared.ContentAs, res *gocb.QueryResult) (*quer
 		}
 	}
 
-	var queryStatus query.QueryStatus
-	switch meta.Status {
-	case gocb.QueryStatusRunning:
-		queryStatus = query.QueryStatus_RUNNING
-	case gocb.QueryStatusSuccess:
-		queryStatus = query.QueryStatus_SUCCESS
-	case gocb.QueryStatusErrors:
-		queryStatus = query.QueryStatus_ERRORS
-	case gocb.QueryStatusCompleted:
-		queryStatus = query.QueryStatus_COMPLETED
-	case gocb.QueryStatusStopped:
-		queryStatus = query.QueryStatus_STOPPED
-	case gocb.QueryStatusTimeout:
-		queryStatus = query.QueryStatus_TIMEOUT
-	case gocb.QueryStatusClosed:
-		queryStatus = query.QueryStatus_CLOSED
-	case gocb.QueryStatusFatal:
-		queryStatus = query.QueryStatus_FATAL
-	case gocb.QueryStatusAborted:
-		queryStatus = query.QueryStatus_ABORTED
-	case gocb.QueryStatusUnknown:
-		queryStatus = query.QueryStatus_UNKNOWN
-	}
-
 	var profile []byte
 	if meta.Profile != nil {
 		profile, err = json.Marshal(meta.Profile)
@@ -197,7 +173,7 @@ func parseQueryResult(contentAs *shared.ContentAs, res *gocb.QueryResult) (*quer
 	protoMeta := &query.QueryMetaData{
 		RequestId:       meta.RequestID,
 		ClientContextId: meta.ClientContextID,
-		Status:          queryStatus,
+		Status:          queryStatusToProto(meta.Status),
 		Signature:       sig,
 		Warnings:        warnings,
 		Metrics:         metrics,
@@ -251,4 +227,31 @@ func queryIndexToProto(index gocb.QueryIndex) *manager.QueryIndex {
 	managerIdx.BucketName = index.BucketName
 
 	return managerIdx
+}
+
+func queryStatusToProto(status gocb.QueryStatus) query.QueryStatus {
+	switch status {
+	case gocb.QueryStatusRunning:
+		return query.QueryStatus_RUNNING
+	case gocb.QueryStatusSuccess:
+		return query.QueryStatus_SUCCESS
+	case gocb.QueryStatusErrors:
+		return query.QueryStatus_ERRORS
+	case gocb.QueryStatusCompleted:
+		return query.QueryStatus_COMPLETED
+	case gocb.QueryStatusStopped:
+		return query.QueryStatus_STOPPED
+	case gocb.QueryStatusTimeout:
+		return query.QueryStatus_TIMEOUT
+	case gocb.QueryStatusClosed:
+		return query.QueryStatus_CLOSED
+	case gocb.QueryStatusFatal:
+		return query.QueryStatus_FATAL
+	case gocb.QueryStatusAborted:
+		return query.QueryStatus_ABORTED
+	case gocb.QueryStatusUnknown:
+		return query.QueryStatus_UNKNOWN
+	}
+
+	return query.QueryStatus_UNKNOWN
 }

@@ -16,6 +16,8 @@ import (
 	"github.com/couchbase/gocb/v2/internal/cmd/fit-performer/protocol/streams"
 
 	"github.com/couchbase/gocb/v2"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func Expiry(expiry *shared.Expiry) (time.Duration, error) {
@@ -60,14 +62,18 @@ func SDKDuraToProtocol(level gocb.DurabilityLevel) shared.Durability {
 	return -1
 }
 
-func ScanConsistencyToGocb(sc shared.ScanConsistency) gocb.QueryScanConsistency {
-	switch sc {
+func ScanConsistencyToGocb(sc *shared.ScanConsistency) (gocb.QueryScanConsistency, error) {
+	if sc == nil {
+		return 0, nil
+	}
+
+	switch *sc {
 	case shared.ScanConsistency_REQUEST_PLUS:
-		return gocb.QueryScanConsistencyRequestPlus
+		return gocb.QueryScanConsistencyRequestPlus, nil
 	case shared.ScanConsistency_NOT_BOUNDED:
-		return gocb.QueryScanConsistencyNotBounded
+		return gocb.QueryScanConsistencyNotBounded, nil
 	default:
-		panic("unrecognised scan consistency")
+		return 0, status.Errorf(codes.InvalidArgument, "unknown scan consistency: %v", *sc)
 	}
 }
 
@@ -75,6 +81,10 @@ type bucketTokens map[string][]interface{}
 type mutationStateData map[string]*bucketTokens
 
 func ProtoMutationStateToGocb(state *shared.MutationState) (*gocb.MutationState, error) {
+	if state == nil {
+		return nil, nil
+	}
+
 	// This is a bit weird but gocb doesn't expose a way to create mutation tokens we generate a JSON representation
 	// and then deserialize it to a gocb mutation state.
 	var data mutationStateData

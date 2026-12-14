@@ -134,6 +134,10 @@ func (apw *queryProviderWrapper) N1QLQuery(ctx context.Context, opts gocbcore.N1
 	return
 }
 
+func (apw *queryProviderWrapper) QueryCapabilityStatus(capability gocbcore.QueryCapability) gocbcore.CapabilityStatus {
+	return apw.provider.Internal().QueryCapabilityStatus(capability)
+}
+
 func (apw *queryProviderWrapper) PreparedN1QLQuery(ctx context.Context, opts gocbcore.N1QLQueryOptions) (qOut queryRowReader, errOut error) {
 	opm := newAsyncOpManager(ctx)
 	err := opm.CheckReadyForOp()
