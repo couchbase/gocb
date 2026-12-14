@@ -17,7 +17,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
@@ -44,7 +44,7 @@ jobs:
     if: github.event_name != 'push'  # The publish-fit-performer workflow will build the image on push events.
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - run: |
           docker build -f internal/cmd/fit-performer/Dockerfile .
