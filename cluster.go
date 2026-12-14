@@ -195,6 +195,11 @@ func Connect(connStr string, opts ClusterOptions) (*Cluster, error) {
 		return nil, errors.New("http scheme is not supported")
 	}
 
+	if tlsVerificationDisabled(connSpec.Scheme, opts.SecurityConfig) {
+		logWarnf("Server certificate verification is disabled (SecurityConfig.TLSSkipVerify=true), " +
+			"so the SDK cannot detect a man-in-the-middle. Use this for testing only.")
+	}
+
 	connectionMgrOpts := connectionMgrOptionsFromOptions(opts)
 	connectionMgrOpts.cSpec = connSpec
 
@@ -218,6 +223,12 @@ func Connect(connStr string, opts ClusterOptions) (*Cluster, error) {
 	}
 
 	return cluster, nil
+}
+
+// tlsVerificationDisabled reports whether TLS is in use without server certificate verification.
+func tlsVerificationDisabled(scheme string, config SecurityConfig) bool {
+	tlsEnabled := scheme == "couchbases" || scheme == "couchbase2"
+	return tlsEnabled && config.TLSSkipVerify
 }
 
 // Bucket connects the cluster to server(s) and returns a new Bucket instance.

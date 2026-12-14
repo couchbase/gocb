@@ -223,3 +223,27 @@ func (suite *IntegrationTestSuite) TestClusterOpsAfterClusterClose() {
 		suite.Require().ErrorIs(err, ErrShutdown)
 	})
 }
+
+func (suite *UnitTestSuite) TestTLSVerificationDisabled() {
+	type tCase struct {
+		name          string
+		scheme        string
+		tlsSkipVerify bool
+		expected      bool
+	}
+
+	testCases := []tCase{
+		{name: "couchbases with verification", scheme: "couchbases", tlsSkipVerify: false, expected: false},
+		{name: "couchbases without verification", scheme: "couchbases", tlsSkipVerify: true, expected: true},
+		{name: "couchbase2 with verification", scheme: "couchbase2", tlsSkipVerify: false, expected: false},
+		{name: "couchbase2 without verification", scheme: "couchbase2", tlsSkipVerify: true, expected: true},
+		{name: "couchbase without verification", scheme: "couchbase", tlsSkipVerify: true, expected: false},
+		{name: "no scheme without verification", scheme: "", tlsSkipVerify: true, expected: false},
+	}
+
+	for _, tc := range testCases {
+		suite.Run(tc.name, func() {
+			suite.Equal(tc.expected, tlsVerificationDisabled(tc.scheme, SecurityConfig{TLSSkipVerify: tc.tlsSkipVerify}))
+		})
+	}
+}
