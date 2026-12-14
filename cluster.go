@@ -222,6 +222,8 @@ func Connect(connStr string, opts ClusterOptions) (*Cluster, error) {
 		return nil, err
 	}
 
+	openClusterCounter.opened()
+
 	return cluster, nil
 }
 
@@ -305,6 +307,9 @@ func (c *Cluster) Close(opts *ClusterCloseOptions) error {
 
 	if c.connectionManager != nil {
 		err := c.connectionManager.close()
+		if !errors.Is(err, ErrShutdown) {
+			openClusterCounter.closed()
+		}
 		if err != nil {
 			logWarnf("Failed to close cluster connectionManager in cluster close: %s", err)
 			overallErr = err
