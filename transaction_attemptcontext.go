@@ -43,12 +43,41 @@ type TransactionAttemptContext struct {
 	// State applicable to when we move into query mode
 	queryState *transactionQueryState
 	// Pointer to satisfy go vet complaining about the hooks.
-	queryStateLock *sync.Mutex
+	queryStateLock *sync.RWMutex
 	queryConfig    TransactionQueryOptions
 	logger         *transactionLogger
 	attemptID      string
 
 	preferredServerGroup string
+
+	// testHookAfterQueryModeCheck is only set by tests. It is called by KV operations once they have determined that
+	// the transaction is not in query mode, and before they start the KV operation itself.
+	testHookAfterQueryModeCheck func()
+}
+
+// lockForOp locks the query state for the duration of an operation, returning whether the transaction is in query
+// mode and the function that releases the lock.
+//
+// Outside of query mode the lock is held shared, so KV operations can still run concurrently with each other. But the
+// transaction cannot move into query mode, which needs the lock exclusively, until every KV operation that has already
+// decided not to go via query has completed. Otherwise, such an operation can run after BEGIN WORK has handed the
+// attempt to query, which never learns about it, and its write is silently lost (see GOCBC-1990).
+//
+// In query mode the lock is held exclusively: query mode operations are performed serially, per the
+// ExtThreadSafety section of the transactions query spec.
+func (c *TransactionAttemptContext) lockForOp() (queryMode bool, unlock func()) {
+	c.queryStateLock.RLock()
+	if !c.queryModeLocked() {
+		if c.testHookAfterQueryModeCheck != nil {
+			c.testHookAfterQueryModeCheck()
+		}
+		return false, c.queryStateLock.RUnlock
+	}
+	c.queryStateLock.RUnlock()
+
+	// A transaction never leaves query mode once it has entered it, so this cannot have changed in between.
+	c.queryStateLock.Lock()
+	return true, c.queryStateLock.Unlock
 }
 
 func (c *TransactionAttemptContext) canCommit() bool {
@@ -105,21 +134,19 @@ func (c *TransactionAttemptContext) GetWithOptions(collection *Collection, id st
 		opts = &TransactionGetOptions{}
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		res, err := c.getQueryMode(collection, id)
 		if err != nil {
 			c.logger.logInfof(c.attemptID, "Query mode get failed")
 			c.txn.UpdateState(gocbcore.TransactionUpdateStateOptions{
 				ShouldNotCommit: !errors.Is(err, ErrDocumentNotFound),
 			})
-			c.queryStateLock.Unlock()
 			return nil, err
 		}
-		c.queryStateLock.Unlock()
 		return res, nil
 	}
-	c.queryStateLock.Unlock()
 
 	return c.get(collection, id, "", opts)
 }
@@ -149,9 +176,9 @@ func (c *TransactionAttemptContext) GetReplicaFromPreferredServerGroupWithOption
 		}, c)
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
-		c.queryStateLock.Unlock()
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		return nil, operationFailed(transactionOperationFailedDef{
 			ShouldNotRetry:    true,
 			ShouldNotRollback: false,
@@ -164,7 +191,6 @@ func (c *TransactionAttemptContext) GetReplicaFromPreferredServerGroupWithOption
 			ShouldNotCommit: true,
 		}, c)
 	}
-	c.queryStateLock.Unlock()
 
 	return c.get(collection, id, c.preferredServerGroup, &TransactionGetOptions{
 		Transcoder: opts.Transcoder,
@@ -237,10 +263,10 @@ func (c *TransactionAttemptContext) ReplaceWithOptions(doc *TransactionGetResult
 		opts = &TransactionReplaceOptions{}
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		res, err := c.replaceQueryMode(doc, value, opts)
-		c.queryStateLock.Unlock()
 		if err != nil {
 			c.logger.logInfof(c.attemptID, "Query mode replace failed")
 			return nil, err
@@ -248,7 +274,6 @@ func (c *TransactionAttemptContext) ReplaceWithOptions(doc *TransactionGetResult
 
 		return res, nil
 	}
-	c.queryStateLock.Unlock()
 
 	return c.replace(doc, value, opts)
 }
@@ -318,10 +343,10 @@ func (c *TransactionAttemptContext) InsertWithOptions(collection *Collection, id
 		opts = &TransactionInsertOptions{}
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		res, err := c.insertQueryMode(collection, id, value, opts)
-		c.queryStateLock.Unlock()
 		if err != nil {
 			c.logger.logInfof(c.attemptID, "Query mode insert failed")
 			return nil, err
@@ -329,7 +354,6 @@ func (c *TransactionAttemptContext) InsertWithOptions(collection *Collection, id
 
 		return res, nil
 	}
-	c.queryStateLock.Unlock()
 
 	return c.insert(collection, id, value, opts)
 }
@@ -396,10 +420,10 @@ func (c *TransactionAttemptContext) Remove(doc *TransactionGetResult) error {
 
 // RemoveWithOptions will delete a document.
 func (c *TransactionAttemptContext) RemoveWithOptions(doc *TransactionGetResult, _opts *TransactionRemoveOptions) error {
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		err := c.removeQueryMode(doc)
-		c.queryStateLock.Unlock()
 		if err != nil {
 			c.logger.logInfof(c.attemptID, "Query mode remove failed")
 			return err
@@ -407,7 +431,6 @@ func (c *TransactionAttemptContext) RemoveWithOptions(doc *TransactionGetResult,
 
 		return nil
 	}
-	c.queryStateLock.Unlock()
 
 	return c.remove(doc)
 }
@@ -435,9 +458,9 @@ func (c *TransactionAttemptContext) BulkGet(specs []TransactionBulkGetSpec, opti
 		options = &TransactionBulkGetOptions{}
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
-		c.queryStateLock.Unlock()
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		return nil, operationFailed(transactionOperationFailedDef{
 			ShouldNotRetry:    true,
 			ShouldNotRollback: false,
@@ -450,7 +473,6 @@ func (c *TransactionAttemptContext) BulkGet(specs []TransactionBulkGetSpec, opti
 			ShouldNotCommit: true,
 		}, c)
 	}
-	c.queryStateLock.Unlock()
 
 	return c.bulkGet(specs, options)
 }
@@ -519,9 +541,9 @@ func (c *TransactionAttemptContext) BulkGetReplicaFromPreferredServerGroup(
 		}, c)
 	}
 
-	c.queryStateLock.Lock()
-	if c.queryModeLocked() {
-		c.queryStateLock.Unlock()
+	queryMode, unlock := c.lockForOp()
+	defer unlock()
+	if queryMode {
 		return nil, operationFailed(transactionOperationFailedDef{
 			ShouldNotRetry:    true,
 			ShouldNotRollback: false,
@@ -534,7 +556,6 @@ func (c *TransactionAttemptContext) BulkGetReplicaFromPreferredServerGroup(
 			ShouldNotCommit: true,
 		}, c)
 	}
-	c.queryStateLock.Unlock()
 
 	return c.bulkGetReplicaFromPreferredServerGroup(specs, options)
 }

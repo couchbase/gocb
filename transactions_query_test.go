@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -655,4 +657,70 @@ func (suite *UnitTestSuite) TestTransactionsQueryGocbcoreCauseError() {
 	var finalErr *TransactionExpiredError
 	suite.Assert().True(errors.As(err, &finalErr))
 	suite.Assert().Nil(txnRes)
+}
+
+// GOCBC-1990: a KV operation that has already determined the transaction is not in query mode must complete before
+// the transaction can move into query mode. Otherwise, it runs after BEGIN WORK has handed the attempt to query, which
+// never learns about it, and its write is silently lost while the transaction reports success.
+func (suite *IntegrationTestSuite) TestTransactionsQueryModeSwitchWaitsForInFlightKVOp() {
+	suite.skipIfUnsupported(TransactionsFeature)
+	suite.skipIfUnsupported(TransactionsQueryFeature)
+	suite.skipIfUnsupported(ClusterLevelQueryFeature)
+
+	docID := "querymodeswitch-" + uuid.NewString()
+	docValue := map[string]interface{}{
+		"test": "test",
+	}
+
+	var queryCompletedWhileKVOpInFlight bool
+
+	txns := globalCluster.Cluster.Transactions()
+	txnRes, err := txns.Run(func(ctx *TransactionAttemptContext) error {
+		kvOpChecked := make(chan struct{})
+		releaseKVOp := make(chan struct{})
+		var hookOnce sync.Once
+		ctx.testHookAfterQueryModeCheck = func() {
+			hookOnce.Do(func() {
+				close(kvOpChecked)
+				<-releaseKVOp
+			})
+		}
+
+		kvErrCh := make(chan error, 1)
+		go func() {
+			_, err := ctx.Insert(globalCollection, docID, docValue)
+			kvErrCh <- err
+		}()
+		<-kvOpChecked
+
+		queryErrCh := make(chan error, 1)
+		go func() {
+			_, err := ctx.Query("SELECT 1=1", nil)
+			queryErrCh <- err
+		}()
+
+		// While the KV insert is paused, the query must not be able to move the transaction into query mode.
+		var queryErr error
+		select {
+		case queryErr = <-queryErrCh:
+			queryCompletedWhileKVOpInFlight = true
+		case <-time.After(time.Second):
+		}
+
+		close(releaseKVOp)
+		kvErr := <-kvErrCh
+		if !queryCompletedWhileKVOpInFlight {
+			queryErr = <-queryErrCh
+		}
+
+		if kvErr != nil {
+			return kvErr
+		}
+		return queryErr
+	}, nil)
+	suite.Require().NoError(err, err)
+
+	suite.Assert().False(queryCompletedWhileKVOpInFlight, "query moved into query mode while a KV op was in flight")
+	suite.Assert().True(txnRes.UnstagingComplete)
+	suite.verifyDocument(docID, docValue)
 }
