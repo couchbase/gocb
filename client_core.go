@@ -47,7 +47,9 @@ func connectStdConnectionMgr(opts newConnectionMgrOptions) (*stdConnectionMgr, e
 	}
 
 	var appTelemetryReporter *gocbcore.TelemetryReporter
-	if !opts.appTelemetryConfig.Disabled {
+	if opts.appTelemetryConfig.Disabled {
+		logInfof("App telemetry is off: disabled by the user")
+	} else {
 		appTelemetryReporter = gocbcore.CreateTelemetryReporter(gocbcore.TelemetryReporterConfig{
 			ExternalEndpoint: opts.appTelemetryConfig.ExternalEndpoint,
 			Backoff:          opts.appTelemetryConfig.Backoff,
