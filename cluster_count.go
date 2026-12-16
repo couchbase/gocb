@@ -4,8 +4,8 @@ import "sync"
 
 type clusterCounter struct {
 	lock  sync.Mutex
-	open  int
-	limit int
+	open  uint
+	limit uint
 }
 
 var openClusterCounter = &clusterCounter{
@@ -14,11 +14,11 @@ var openClusterCounter = &clusterCounter{
 
 // SetMaxAllowedInstances sets how many Cluster objects can be open at once in this process
 // before the SDK logs a warning about a possible resource leak. Defaults to 1.
-func SetMaxAllowedInstances(n int) {
+func SetMaxAllowedInstances(n uint) {
 	openClusterCounter.setLimit(n)
 }
 
-func (c *clusterCounter) setLimit(n int) {
+func (c *clusterCounter) setLimit(n uint) {
 	c.lock.Lock()
 	c.limit = n
 	c.lock.Unlock()

@@ -85,7 +85,7 @@ func (suite *UnitTestSuite) TestClusterCloseCountsOnce() {
 
 		suite.Require().NoError(c.Close(nil))
 		suite.Require().ErrorIs(c.Close(nil), ErrShutdown)
-		suite.Equal(0, openClusterCounter.open)
+		suite.Equal(uint(0), openClusterCounter.open)
 	})
 
 	suite.Run("empty cluster is not counted", func() {
@@ -93,6 +93,6 @@ func (suite *UnitTestSuite) TestClusterCloseCountsOnce() {
 
 		c := &Cluster{}
 		suite.Require().NoError(c.Close(nil))
-		suite.Equal(0, openClusterCounter.open)
+		suite.Equal(uint(0), openClusterCounter.open)
 	})
 }
