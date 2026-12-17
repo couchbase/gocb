@@ -547,6 +547,14 @@ func (arr *mockQueryRowReaderBase) Endpoint() string {
 	return ""
 }
 
+func (arr *mockQueryRowReaderBase) NodeUUID() string {
+	return ""
+}
+
+func (arr *mockQueryRowReaderBase) EarlyMetadata(string) json.RawMessage {
+	return nil
+}
+
 func (suite *UnitTestSuite) newMockQueryProvider(prepared bool, reader queryRowReader) (*mockQueryProviderCoreProvider, *mock.Call) {
 	queryProvider := new(mockQueryProviderCoreProvider)
 	methodName := "N1QLQuery"

@@ -794,8 +794,12 @@ func (p *Performer) protoToGocbConnectOpts(ctx context.Context, hostname string,
 		}
 		var queryConfig gocb.TransactionsQueryConfig
 		if reqTxnsConfig.QueryConfig != nil {
+			scanConsistency, err := helpers.ScanConsistencyToGocb(reqTxnsConfig.QueryConfig.ScanConsistency)
+			if err != nil {
+				return "", gocb.ClusterOptions{}, err
+			}
 			queryConfig = gocb.TransactionsQueryConfig{
-				ScanConsistency: helpers.ScanConsistencyToGocb(reqTxnsConfig.QueryConfig.GetScanConsistency()),
+				ScanConsistency: scanConsistency,
 			}
 		}
 		var cleanupConfig gocb.TransactionsCleanupConfig

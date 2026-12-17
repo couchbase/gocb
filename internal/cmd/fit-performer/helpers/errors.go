@@ -48,6 +48,9 @@ func mapCbErrorToProto(err error) *shared.CouchbaseExceptionType {
 	if errType := errorIs(err, gocb.ErrInvalidArgument, shared.CouchbaseExceptionType_SDK_INVALID_ARGUMENT_EXCEPTION); errType != nil {
 		return errType
 	}
+	if errType := errorIs(err, gocb.ErrConversationalChatCurrentlyUnavailable, shared.CouchbaseExceptionType_SDK_CHAT_CURRENTLY_UNAVAILABLE_EXCEPTION); errType != nil {
+		return errType
+	}
 	if errType := errorIs(err, gocb.ErrServiceNotAvailable, shared.CouchbaseExceptionType_SDK_SERVICE_NOT_AVAILABLE_EXCEPTION); errType != nil {
 		return errType
 	}

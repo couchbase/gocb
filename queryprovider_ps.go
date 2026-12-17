@@ -413,6 +413,14 @@ func (q *queryProviderPsRowReader) Endpoint() string {
 	return ""
 }
 
+func (q *queryProviderPsRowReader) NodeUUID() string {
+	return ""
+}
+
+func (q *queryProviderPsRowReader) EarlyMetadata(string) json.RawMessage {
+	return nil
+}
+
 func (r *queryProviderPsRowReader) finishWithoutError() {
 	r.cancelFunc()
 	// Close the stream now that we are done with it
