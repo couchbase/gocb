@@ -890,7 +890,15 @@ func (p *Performer) protoToGocbConnectOpts(ctx context.Context, hostname string,
 		}
 	}
 
-	return hostname + "?" + strings.Join(query, "&"), opts, nil
+	if len(query) == 0 {
+		return hostname, opts, nil
+	}
+	// The connection string may already have options, such as the network option some tests set.
+	separator := "?"
+	if strings.Contains(hostname, "?") {
+		separator = "&"
+	}
+	return hostname + separator + strings.Join(query, "&"), opts, nil
 }
 
 func (p *Performer) createMeter(ctx context.Context, config *observability.Config, connID string) (gocb.Meter, error) {
