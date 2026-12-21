@@ -6,8 +6,8 @@ github.com/coder/websocket v1.8.16 h1:3u7G2/C4IF5ncN2CgWFzJDxi6r2YcAkrH4iuhW9Ufw
 github.com/coder/websocket v1.8.16/go.mod h1:slZlZ2RCpBuY7SoXP2ua+STdhFHqyi8S9HbNrP06H18=
 github.com/couchbase/gocb-opentelemetry v0.3.1-0.20261117150902-def2db8fbbd5 h1:CWN5309RA3bWFZeJJ7CtHsmSSww/FaeaZEUkOJjCfI0=
 github.com/couchbase/gocb-opentelemetry v0.3.1-0.20261117150902-def2db8fbbd5/go.mod h1:KUOAISPc5AiAo7AYsqjBD9QVd6UXDiE3XXA2di9x380=
-github.com/couchbase/gocbcore/v10 v10.10.1-0.20261216142908-04c89e93e75e h1:wKCCR89fh2n8PTxJe2vk9AXYXkeCqJiQgA159X49CJs=
-github.com/couchbase/gocbcore/v10 v10.10.1-0.20261216142908-04c89e93e75e/go.mod h1:/htUVelTeOMhSZWUfAVw/WKrevCns3qPnUCWCZLDwRQ=
+github.com/couchbase/gocbcore/v10 v10.10.1-0.20261221161801-c8909309e13a h1:DNpYXut5mkgRVRHoZf9P+cg/8Ni8DXNbZagEvOm7OD8=
+github.com/couchbase/gocbcore/v10 v10.10.1-0.20261221161801-c8909309e13a/go.mod h1:/htUVelTeOMhSZWUfAVw/WKrevCns3qPnUCWCZLDwRQ=
 github.com/couchbase/gocbcoreps v0.1.5-0.20261119104441-e0b65496642f h1:9fl4FiGY9hU28LiVuUt30gEBsxkolyN4pWcZmxxlQ0M=
 github.com/couchbase/gocbcoreps v0.1.5-0.20261119104441-e0b65496642f/go.mod h1:HvHR0NN6It8FKewZxQz+73FJQ/vST5FH8VF4CmGiDvA=
 github.com/couchbase/goprotostellar v1.0.6-0.20261005130525-13bdd85cd6ce h1:3RF9ZLJM+mM/a54vpklknobKE984zC3ApRlugDK5iVg=
