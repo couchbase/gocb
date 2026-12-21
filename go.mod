@@ -1,7 +1,7 @@
 module github.com/couchbase/gocb/v2
 
 require (
-	github.com/couchbase/gocbcore/v10 v10.10.1-0.20261216142908-04c89e93e75e
+	github.com/couchbase/gocbcore/v10 v10.10.1-0.20261221161801-c8909309e13a
 	github.com/couchbase/gocbcoreps v0.1.5-0.20261119104441-e0b65496642f
 	github.com/couchbase/goprotostellar v1.0.6-0.20261005130525-13bdd85cd6ce
 	github.com/couchbaselabs/gocaves/client v0.0.0-20261024120545-765696be9af9
