@@ -224,4 +224,77 @@ enum Caps {
   // The SDK keeps cached collection IDs separate for each incarnation of a bucket, so after a bucket is dropped and
   // recreated with the same name, KV operations don't use collection IDs from the old bucket.
   SDK_TRACKS_BUCKET_INCARNATION = 56;
+
+  // When a couchbase2 operation fails after retrying, the SDK includes the error that caused the last retry in a
+  // "lastException" or "lastError" field of the error context, as specified in SDK-RFC 77.
+  //
+  // The driver has the SDK-specific name of this field, so a new SDK declaring this also needs to add its field name
+  // there.
+  SDK_COUCHBASE2_LAST_ERROR = 57;
+
+  // The SDK's ThresholdLoggingTracer logs its reports in the JSON format SDK-RFC 67 specifies:
+  //   {"<service>": {"total_count": 1, "top_requests": [...]}}
+  // rather than the older SDK-RFC 35 format (e.g. [{"service": "kv", "count": 1, "top": [...]}]).
+  // The performer must also apply ClusterConfig.observabilityConfig.threshold_logging_tracer to the SDK.
+  // OBSERVABILITY_1 is a prerequisite.
+  SDK_OBSERVABILITY_THRESHOLD_LOGGING_RFC_67 = 58;
+
+  // The SDK logs topology changes as SDK-RFC 87 (Enhanced Supportability) specifies in its "Topology changes" section,
+  // including the first config seen for the cluster and for each bucket, at INFO, with the config as raw JSON.
+  SDK_SUPPORTABILITY_RFC_87_TOPOLOGY_LOGGING = 59;
+
+  // The SDK never logs credentials (passwords, SASL payloads, HTTP Authorization headers), as SDK-RFC 87 (Enhanced
+  // Supportability) specifies in its "Credentials never logged" section, including when authentication fails.
+  SDK_SUPPORTABILITY_RFC_87_CREDENTIALS_NOT_LOGGED = 60;
+
+  // The SDK logs a line at INFO each time a cluster object is created, describing itself and its configuration, as
+  // SDK-RFC 87 (Enhanced Supportability) specifies in its "SDK startup" section.
+  SDK_SUPPORTABILITY_RFC_87_STARTUP_LOGGING = 61;
+
+  // The SDK logs a WARN each time creating a cluster object takes the number open at once over its warning limit (by
+  // default 1), as SDK-RFC 87 (Enhanced Supportability) specifies in its "Multiple Cluster objects" section.
+  SDK_SUPPORTABILITY_RFC_87_MULTIPLE_CLUSTERS_WARNING = 62;
+
+  // The SDK logs which network it selects (default or alternate addresses), the user's network setting, the reason and
+  // the networks available, as SDK-RFC 87 (Enhanced Supportability) specifies in its "Network type selection" section.
+  // The SDK must support the `network` connection string option.
+  SDK_SUPPORTABILITY_RFC_87_NETWORK_SELECTION = 63;
+
+  // The SDK logs each DNS SRV lookup with its outcome (FOUND, NO_RECORD, TIMEOUT or ERROR), at INFO, or at WARN for a
+  // failure where there is evidence DNS SRV was intended, as SDK-RFC 87 (Enhanced Supportability) specifies in its
+  // "DNS SRV" section.  The SDK must look up DNS SRV with the system's DNS configuration.
+  SDK_SUPPORTABILITY_RFC_87_DNS_SRV = 64;
+
+  // The SDK logs whether app telemetry is off and why, and its app telemetry connection being made, failing and
+  // closing, as SDK-RFC 87 (Enhanced Supportability) specifies in its "App telemetry" section.  SDK_APP_TELEMETRY is a
+  // prerequisite.
+  SDK_SUPPORTABILITY_RFC_87_APP_TELEMETRY = 65;
+
+  // The SDK logs each KV connection being made (INFO), failing to connect (WARN, with the stage reached and a failure
+  // category), disconnecting unexpectedly (WARN) and being closed (INFO), as SDK-RFC 87 (Enhanced Supportability)
+  // specifies in its "KV connections" section.
+  SDK_SUPPORTABILITY_RFC_87_KV_CONNECTIONS = 66;
+
+  // The SDK logs its HTTP service connections (query, search and so on) as SDK-RFC 87 (Enhanced Supportability)
+  // specifies in its "HTTP service connections" section: connected and closed at DEBUG, failing to connect at WARN,
+  // disconnecting unexpectedly with a request in flight at WARN, and while idle at DEBUG.  The SDK must observe its HTTP
+  // connections (not only request outcomes).
+  SDK_SUPPORTABILITY_RFC_87_HTTP_CONNECTIONS = 67;
+
+  // The SDK logs each KV authentication failure as SDK-RFC 87 (Enhanced Supportability) specifies in its "Authentication
+  // failures" section, with the identity, mechanism, TLS, connection ID, the server's status and its error ref: on the
+  // connect failed line at stage auth, or for a reauthentication on the unexpected disconnect line.
+  // SDK_SUPPORTABILITY_RFC_87_KV_CONNECTIONS is a prerequisite, and SDK_JWT and SDK_SET_AUTHENTICATOR for the
+  // reauthentication test.
+  SDK_SUPPORTABILITY_RFC_87_AUTH_FAILURES = 68;
+
+  // The SDK logs one INFO line when the application updates its credentials, with the identity and, for a JWT, its
+  // expiry, but never the credential, as SDK-RFC 87 (Enhanced Supportability) specifies in its "Credential updates"
+  // section.  SDK_SET_AUTHENTICATOR is a prerequisite, and SDK_JWT for the JWT test.
+  SDK_SUPPORTABILITY_RFC_87_CREDENTIAL_UPDATES = 69;
+
+  // The SDK collects and logs periodic stats as SDK-RFC 87 (Enhanced Supportability) specifies in its "Periodic stats"
+  // section: on by default, with a final partial interval logged on shutdown, preceded by the SDK instance identifier.
+  // The performer also applies ClusterConfig.periodic_stats_config.
+  SDK_SUPPORTABILITY_RFC_87_PERIODIC_STATS = 70;
 }
